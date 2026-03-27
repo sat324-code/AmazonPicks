@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon.ca Price Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0d;
+    --bg2: #181815;
+    --bg3: #1f1f1b;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e6df;
+    --text2: #9a9890;
+    --text3: #5a5855;
+    --accent: #c8f07a;
+    --accent2: #8fc43a;
+    --danger: #f07a7a;
+    --amber: #f0c87a;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Fraunces', serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* layout */
+  .shell { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  /* header */
+  .site-header { margin-bottom: 2.5rem; }
+  .site-header h1 {
+    font-family: var(--serif);
+    font-size: 2.2rem;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .site-header h1 span { color: var(--accent); font-style: normal; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+  .header-meta { font-size: 12px; color: var(--text3); }
+  .header-meta a { color: var(--text2); text-decoration: none; }
+  .header-meta a:hover { color: var(--accent); }
+
+  /* setup banner */
+  .setup-banner {
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-left: 3px solid var(--amber);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+    font-size: 12px;
+    color: var(--text2);
+    display: none;
+  }
+  .setup-banner.show { display: block; }
+  .setup-banner strong { color: var(--amber); display: block; margin-bottom: 6px; font-size: 13px; }
+  .setup-banner code { background: var(--bg3); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); color: var(--accent); font-size: 11px; }
+
+  /* config bar */
+  .config-bar {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 2rem;
+    display: none;
+  }
+  .config-bar.show { display: block; }
+  .config-bar h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 12px; }
+  .config-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cf { display: flex; flex-direction: column; gap: 4px; }
+  .cf label { font-size: 11px; color: var(--text3); }
+  .cf input {
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .cf input:focus { border-color: var(--accent); }
+  .config-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+  /* stats row */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .stat {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); letter-spacing: 0.05em; margin-bottom: 4px; }
+  .stat-val { font-size: 26px; font-family: var(--serif); font-weight: 300; color: var(--text); }
+  .stat-val.green { color: var(--accent); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.red { color: var(--danger); }
+
+  /* toolbar */
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 10px; }
+  .toolbar-left { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; }
+  .toolbar-right { display: flex; gap: 8px; }
+
+  /* buttons */
+  .btn {
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0f0f0d;
+    font-weight: 500;
+  }
+  .btn-accent:hover { background: var(--accent2); border-color: var(--accent2); color: #0f0f0d; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* product cards */
+  .product-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+    animation: fadein 0.25s ease;
+  }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .product-card:hover { border-color: var(--border2); }
+  .product-card.status-alert { border-left: 3px solid var(--accent); }
+  .product-card.status-paused { opacity: 0.55; }
+
+  .pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .pc-name { font-family: var(--serif); font-size: 1rem; font-weight: 300; color: var(--text); line-height: 1.4; flex: 1; }
+  .badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+  }
+  .badge-watching { background: rgba(255,255,255,0.06); color: var(--text3); }
+  .badge-alert { background: rgba(200,240,122,0.15); color: var(--accent); }
+  .badge-paused { background: rgba(255,255,255,0.04); color: var(--text3); }
+
+  .pc-prices { display: flex; gap: 28px; margin-bottom: 10px; flex-wrap: wrap; }
+  .price-block {}
+  .price-lbl { font-size: 10px; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px; }
+  .price-num { font-size: 1.35rem; font-family: var(--serif); font-weight: 300; }
+  .price-num.current { color: var(--text); }
+  .price-num.target { color: var(--accent); }
+  .price-num.hit { color: var(--accent); }
+  .price-num.above { color: var(--text); }
+  .price-num.high { color: var(--text3); font-size: 1rem; }
+
+  /* progress */
+  .pc-progress { margin-bottom: 10px; }
+  .progress-track { height: 2px; background: rgba(255,255,255,0.06); border-radius: 1px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 1px; transition: width 0.5s ease; }
+  .progress-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+
+  /* card footer */
+  .pc-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 0.5px solid var(--border); flex-wrap: wrap; gap: 8px; }
+  .pc-meta { font-size: 11px; color: var(--text3); }
+  .pc-meta a { color: var(--text3); text-decoration: none; }
+  .pc-meta a:hover { color: var(--accent); }
+  .pc-actions { display: flex; gap: 6px; }
+
+  /* modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--bg2);
+    border: 0.5px solid var(--border2);
+    border-radius: 12px;
+    padding: 1.75rem;
+    width: 100%;
+    max-width: 440px;
+    margin: 1rem;
+    transform: translateY(12px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: none; }
+  .modal h2 { font-family: var(--serif); font-size: 1.3rem; font-weight: 300; font-style: italic; margin-bottom: 1.25rem; color: var(--text); }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 5px; }
+  .form-group input {
+    width: 100%;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus { border-color: var(--accent); }
+  .form-group input::placeholder { color: var(--text3); }
+  .form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.25rem; }
+
+  /* empty */
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 13px; }
+  .empty-icon { font-size: 2rem; margin-bottom: 12px; opacity: 0.4; }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--text2);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.25s;
+    z-index: 200;
+  }
+  .toast.show { transform: none; opacity: 1; }
+  .toast.success { border-left: 2px solid var(--accent); }
+  .toast.error { border-left: 2px solid var(--danger); }
+
+  /* last run */
+  .last-run-bar {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text3);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .last-run-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
+
+  /* price history sparkline area */
+  .sparkline { height: 24px; display: flex; align-items: flex-end; gap: 2px; margin-top: 6px; }
+  .spark-bar { width: 4px; border-radius: 2px 2px 0 0; background: rgba(200,240,122,0.3); }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .config-fields { grid-template-columns: 1fr; }
+    .site-header h1 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-row">
+      <h1>Price <span>tracker</span> — Amazon.ca</h1>
+      <div class="header-meta">
+        <button class="btn btn-sm" onclick="toggleConfig()">⚙ setup</button>
+      </div>
+    </div>
+    <div style="margin-top:6px;font-size:12px;color:var(--text3);">Watchlist manager — syncs with your GitHub repo</div>
+  </header>
+
+  <!-- Setup banner -->
+  <div class="setup-banner" id="setup-banner">
+    <strong>⚠ GitHub not configured</strong>
+    Click <strong>⚙ setup</strong> above and enter your GitHub repo details so the dashboard can read and write your <code>products.json</code>.
+    Your token is stored only in <code>localStorage</code> on this browser — never sent anywhere except GitHub's API.
+  </div>
+
+  <!-- Config bar -->
+  <div class="config-bar" id="config-bar">
+    <h3>GitHub connection</h3>
+    <div class="config-fields">
+      <div class="cf">
+        <label>GitHub username</label>
+        <input type="text" id="cfg-owner" placeholder="your-username">
+      </div>
+      <div class="cf">
+        <label>Repository name</label>
+        <input type="text" id="cfg-repo" placeholder="amazon-price-tracker">
+      </div>
+      <div class="cf">
+        <label>Branch</label>
+        <input type="text" id="cfg-branch" placeholder="main">
+      </div>
+      <div class="cf">
+        <label>Personal access token <span style="color:var(--text3)">(repo scope)</span></label>
+        <input type="password" id="cfg-token" placeholder="ghp_...">
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;">
+      Token needs <strong style="color:var(--text2)">repo</strong> scope. Create one at GitHub → Settings → Developer settings → Personal access tokens.
+    </div>
+    <div class="config-actions">
+      <button class="btn btn-sm" onclick="toggleConfig()">Cancel</button>
+      <button class="btn btn-accent btn-sm" onclick="saveConfig()">Save & connect</button>
+    </div>
+  </div>
+
+  <!-- Last run bar -->
+  <div class="last-run-bar" id="last-run-bar" style="display:none">
+    <div><span class="last-run-dot"></span><span id="last-run-text">Last tracker run: checking…</span></div>
+    <div id="last-run-next" style="color:var(--text3)"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Tracking</div><div class="stat-val" id="stat-tracking">—</div></div>
+    <div class="stat"><div class="stat-label">Target hit</div><div class="stat-val green" id="stat-hit">—</div></div>
+    <div class="stat"><div class="stat-label">Closest deal</div><div class="stat-val amber" id="stat-closest">—</div></div>
+    <div class="stat"><div class="stat-label">Paused</div><div class="stat-val" id="stat-paused">—</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-left" id="product-count">Products</div>
+    <div class="toolbar-right">
+      <button class="btn btn-sm" onclick="loadProducts()" title="Refresh from GitHub">↻ refresh</button>
+      <button class="btn btn-accent" onclick="openModal()">+ add product</button>
+    </div>
+  </div>
+
+  <!-- Product list -->
+  <div id="product-list">
+    <div class="empty">
+      <div class="empty-icon">◎</div>
+      <div>Configure GitHub above, then add products to start tracking.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Add/Edit modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Add product</h2>
+    <div class="form-group">
+      <label>Product name</label>
+      <input type="text" id="f-name" placeholder="e.g. Instant Pot Duo 8 Qt">
+    </div>
+    <div class="form-group">
+      <label>Amazon.ca URL or ASIN</label>
+      <input type="text" id="f-url" placeholder="https://www.amazon.ca/dp/B00FLYWNYQ">
+      <div class="form-hint">Paste the full URL or just the ASIN (B0… code)</div>
+    </div>
+    <div class="form-group">
+      <label>Target price (CAD $)</label>
+      <input type="number" id="f-target" placeholder="79.99" min="0" step="0.01">
+    </div>
+    <div class="form-group">
+      <label>Notes <span style="color:var(--text3);text-transform:none;font-size:11px">(optional)</span></label>
+      <input type="text" id="f-notes" placeholder="e.g. wait for Prime Day">
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-accent" onclick="saveProduct()">Save to GitHub</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE = 'amzca_config';
+let cfg = {};
+let products = [];
+let history_data = {};
+let editIdx = null;
+
+// ── Config ────────────────────────────────────────────────
+function loadConfig() {
+  try { cfg = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { cfg = {}; }
+  if (cfg.owner) {
+    document.getElementById('cfg-owner').value = cfg.owner || '';
+    document.getElementById('cfg-repo').value = cfg.repo || '';
+    document.getElementById('cfg-branch').value = cfg.branch || 'main';
+    document.getElementById('cfg-token').value = cfg.token || '';
+  }
+}
+
+function saveConfig() {
+  cfg = {
+    owner: document.getElementById('cfg-owner').value.trim(),
+    repo: document.getElementById('cfg-repo').value.trim(),
+    branch: document.getElementById('cfg-branch').value.trim() || 'main',
+    token: document.getElementById('cfg-token').value.trim(),
+  };
+  if (!cfg.owner || !cfg.repo || !cfg.token) { toast('Fill in all fields', 'error'); return; }
+  localStorage.setItem(STORE, JSON.stringify(cfg));
+  toggleConfig();
+  toast('Connected to GitHub!', 'success');
+  loadProducts();
+}
+
+function toggleConfig() {
+  const bar = document.getElementById('config-bar');
+  bar.classList.toggle('show');
+}
+
+function isConfigured() {
+  return cfg.owner && cfg.repo && cfg.token;
+}
+
+// ── GitHub API helpers ────────────────────────────────────
+async function ghGet(path) {
+  const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${cfg.branch}`, {
+    headers: { Authorization: `token ${cfg.token}`, Accept: 'application/vnd.github.v3+json' }
+  });
+  if (!r.ok) throw new Error(`GitHub ${r.status}: ${r.statusText}`);
+  return r.json();
+}
+
+async function ghPut(path, content, message, sha) {
+  const body = { message, content: btoa(unescape(encodeURIComponent(content))), branch: cfg.branch };
+  if (sha) body.sha = sha;
+  const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+    method: 'PUT',
+    headers: { Authorization: `token ${cfg.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) { const e = await r.json(); throw new Error(e.message || r.statusText); }
+  return r.json();
+}
+
+let productsSha = null;
+
+async function loadProducts() {
+  if (!isConfigured()) {
+    document.getElementById('setup-banner').classList.add('show');
+    return;
+  }
+  document.getElementById('setup-banner').classList.remove('show');
+  try {
+    const data = await ghGet('products.json');
+    productsSha = data.sha;
+    products = JSON.parse(decodeURIComponent(escape(atob(data.content.replace(/\n/g,'')))));
+  } catch(e) {
+    if (e.message.includes('404')) {
+      products = [];
+      productsSha = null;
+    } else {
+      toast('Could not load products.json — check GitHub config', 'error');
+      return;
+    }
+  }
+  // Try loading price history
+  try {
+    const hdata = await ghGet('price_history.json');
+    history_data = JSON.parse(decodeURIComponent(escape(atob(hdata.content.replace(/\n/g,'')))));
+    showLastRun();
+  } catch { history_data = {}; }
+
+  render();
+}
+
+async function saveProducts() {
+  const content = JSON.stringify(products, null, 2);
+  try {
+    const res = await ghPut('products.json', content, 'chore: update watchlist via dashboard', productsSha);
+    productsSha = res.content.sha;
+    toast('Saved to GitHub ✓', 'success');
+  } catch(e) {
+    toast('Save failed: ' + e.message, 'error');
+  }
+}
+
+// ── Last run ──────────────────────────────────────────────
+function showLastRun() {
+  const bar = document.getElementById('last-run-bar');
+  const txt = document.getElementById('last-run-text');
+  // find most recent entry across all ASINs
+  let latest = null;
+  for (const asin of Object.keys(history_data)) {
+    const prices = history_data[asin]?.prices || [];
+    if (prices.length) {
+      const last = prices[prices.length - 1].ts;
+      if (!latest || last > latest) latest = last;
+    }
+  }
+  if (latest) {
+    const d = new Date(latest);
+    txt.textContent = `Last tracker run: ${d.toLocaleString('en-CA')}`;
+    bar.style.display = 'flex';
+  }
+}
+
+// ── Render ────────────────────────────────────────────────
+function render() {
+  const list = document.getElementById('product-list');
+  document.getElementById('product-count').textContent = `${products.length} product${products.length !== 1 ? 's' : ''}`;
+
+  // stats
+  const active = products.filter(p => p.status !== 'paused');
+  const hit = products.filter(p => p.status === 'alert' || (p.current_price && p.current_price <= p.target_price));
+  const paused = products.filter(p => p.status === 'paused');
+  // closest: product where current_price is closest (pct) to target
+  let closestPct = null;
+  products.forEach(p => {
+    if (p.current_price && p.status !== 'paused') {
+      const pct = Math.round(((p.current_price - p.target_price) / p.target_price) * 100);
+      if (closestPct === null || pct < closestPct) closestPct = pct;
+    }
+  });
+
+  document.getElementById('stat-tracking').textContent = active.length;
+  document.getElementById('stat-hit').textContent = hit.length;
+  document.getElementById('stat-closest').textContent = closestPct !== null ? (closestPct <= 0 ? '✓' : `${closestPct}% off`) : '—';
+  document.getElementById('stat-paused').textContent = paused.length;
+
+  if (!products.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">◎</div><div>No products yet. Add one to start tracking.</div></div>';
+    return;
+  }
+
+  list.innerHTML = products.map((p, i) => {
+    const current = p.current_price;
+    const target = p.target_price;
+    const high = p.high_price || (target * 1.5);
+    const hasPrice = typeof current === 'number';
+    const isHit = hasPrice && current <= target;
+    const pct = hasPrice ? Math.min(100, Math.max(0, Math.round(((high - current) / (high - target)) * 100))) : 0;
+    const diffPct = hasPrice ? Math.round(((current - target) / target) * 100) : null;
+    const asin = p.asin || extractAsin(p.url);
+    const url = p.url || `https://www.amazon.ca/dp/${asin}`;
+    const status = p.status || (isHit ? 'alert' : 'watching');
+
+    // sparkline from history
+    const sparkHtml = buildSparkline(asin);
+
+    return `<div class="product-card status-${status}">
+      <div class="pc-top">
+        <div class="pc-name">${p.name}</div>
+        ${status === 'alert' ? '<span class="badge badge-alert">target hit</span>' : status === 'paused' ? '<span class="badge badge-paused">paused</span>' : '<span class="badge badge-watching">watching</span>'}
+      </div>
+      <div class="pc-prices">
+        <div class="price-block">
+          <div class="price-lbl">Current</div>
+          <div class="price-num ${isHit ? 'hit' : 'above'}">${hasPrice ? '$' + current.toFixed(2) : '—'}</div>
+        </div>
+        <div class="price-block">
+          <div class="price-lbl">Target</div>
+          <div class="price-num target">$${target.toFixed(2)}</div>
+        </div>
+        <div class="price-block">
+          <div class="price-lbl">${diffPct !== null ? (isHit ? 'Under by' : 'Above by') : 'High tracked'}</div>
+          <div class="price-num high">${diffPct !== null ? Math.abs(diffPct) + '%' : '$' + high.toFixed(2)}</div>
+        </div>
+      </div>
+      ${hasPrice ? `<div class="pc-progress">
+        <div class="progress-label">${isHit ? '✓ target reached' : `${pct}% of the way to target`}</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>` : ''}
+      ${sparkHtml}
+      <div class="pc-footer">
+        <div class="pc-meta">
+          ASIN: <a href="${url}" target="_blank" rel="noopener">${asin || '?'}</a>
+          ${p.notes ? ' · ' + p.notes : ''}
+          ${p.last_checked ? ' · checked ' + new Date(p.last_checked).toLocaleDateString('en-CA') : ''}
+        </div>
+        <div class="pc-actions">
+          <a href="${url}" target="_blank" rel="noopener"><button class="btn btn-sm">view ↗</button></a>
+          <button class="btn btn-sm" onclick="togglePause(${i})">${status === 'paused' ? 'resume' : 'pause'}</button>
+          <button class="btn btn-sm" onclick="editProduct(${i})">edit</button>
+          <button class="btn btn-sm btn-danger" onclick="removeProduct(${i})">remove</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildSparkline(asin) {
+  if (!asin || !history_data[asin]) return '';
+  const prices = (history_data[asin].prices || []).slice(-14);
+  if (prices.length < 2) return '';
+  const vals = prices.map(p => p.price);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = max - min || 1;
+  const bars = vals.map(v => {
+    const h = Math.max(4, Math.round(((v - min) / range) * 20) + 4);
+    const isLow = v === min;
+    return `<div class="spark-bar" style="height:${h}px;${isLow ? 'background:var(--accent)' : ''}"></div>`;
+  }).join('');
+  return `<div class="sparkline" title="Price history (last ${vals.length} checks)">${bars}</div>`;
+}
+
+function extractAsin(url) {
+  if (!url) return '';
+  const m = url.match(/\/dp\/([A-Z0-9]{10})|^([A-Z0-9]{10})$/);
+  return m ? (m[1] || m[2]) : '';
+}
+
+// ── Actions ───────────────────────────────────────────────
+function togglePause(i) {
+  const p = products[i];
+  p.status = p.status === 'paused' ? 'watching' : 'paused';
+  render();
+  saveProducts();
+}
+
+function removeProduct(i) {
+  if (!confirm(`Remove "${products[i].name}" from your watchlist?`)) return;
+  products.splice(i, 1);
+  render();
+  saveProducts();
+}
+
+// ── Modal ─────────────────────────────────────────────────
+function openModal() {
+  editIdx = null;
+  document.getElementById('modal-title').textContent = 'Add product';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-url').value = '';
+  document.getElementById('f-target').value = '';
+  document.getElementById('f-notes').value = '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function editProduct(i) {
+  editIdx = i;
+  const p = products[i];
+  document.getElementById('modal-title').textContent = 'Edit product';
+  document.getElementById('f-name').value = p.name;
+  document.getElementById('f-url').value = p.url || '';
+  document.getElementById('f-target').value = p.target_price;
+  document.getElementById('f-notes').value = p.notes || '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+async function saveProduct() {
+  const name = document.getElementById('f-name').value.trim();
+  const raw = document.getElementById('f-url').value.trim();
+  const target = parseFloat(document.getElementById('f-target').value);
+  const notes = document.getElementById('f-notes').value.trim();
+  if (!name || !raw || isNaN(target)) { toast('Please fill in name, URL, and target price', 'error'); return; }
+  const asin = extractAsin(raw) || raw;
+  const url = raw.startsWith('http') ? raw : `https://www.amazon.ca/dp/${asin}`;
+
+  if (editIdx !== null) {
+    Object.assign(products[editIdx], { name, asin, url, target_price: target, notes });
+  } else {
+    products.push({ name, asin, url, target_price: target, notes, status: 'watching' });
+  }
+  closeModal();
+  render();
+  await saveProducts();
+}
+
+// ── Toast ─────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Init ──────────────────────────────────────────────────
+loadConfig();
+loadProducts();
+
+document.getElementById('modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
