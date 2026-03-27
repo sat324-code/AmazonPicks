@@ -1,0 +1,37 @@
+name: Amazon.ca Price Tracker
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install firecrawl-py twilio
+
+      - name: Run tracker
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_FROM_NUMBER: ${{ secrets.TWILIO_FROM_NUMBER }}
+          TWILIO_TO_NUMBER: ${{ secrets.TWILIO_TO_NUMBER }}
+        run: python tracker.py
+
+      - name: Commit price history
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add price_history.json
+          git diff --staged --quiet || git commit -m "chore: update price history $(date -u +%Y-%m-%dT%H:%M)"
+          git push
